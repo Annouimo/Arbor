@@ -9,20 +9,21 @@ files."main.go" = { name = "应用入口" }
 
 ["repository"]
 name = "仓库读取"
-method = "完整 Bare Clone + 全分支显式同步，远程权威"
+method = "完整裸克隆 · 全分支显式同步"
 files."repository.go" = { name = "仓库来源与读取边界" }
 files."git.go" = { name = "系统 Git 调用", method = "唯一 Git 实现，薄层调用" }
 files."repository_test.go" = { name = "远程改写、删除与失败恢复测试" }
 
 ["navigation"]
 name = "工程导航"
-method = "根目录树 + AI 组织的单层关注列，渐进语义补充"
+method = "根树与单层关注列 · 渐进语义"
 files."tree.go" = { name = "工程结构与阅读层次" }
 files."tree_test.go" = { name = "语义树和变化测试" }
 files."semantic.go" = { name = "工程语义", method = "semantic.toml" }
 
 ["reading"]
 name = "内容阅读"
+method = "原生文档、公式与代码差异"
 files."document.go" = { name = "文档与资源呈现", method = "MyGo 原生 Markdown" }
 files."document_test.go" = { name = "文档和源码测试" }
 files."source.go" = { name = "源码与差异呈现", method = "相邻阶段左右分栏文本 Diff，整文件增删直接阅读" }
@@ -31,6 +32,7 @@ files."mathfonts.go" = { name = "数学字体与墨迹测量" }
 
 ["workspace"]
 name = "阅读工作区"
+method = "分支现场与固定版本"
 files."workspace.go" = { name = "阅读来源与持久状态" }
 files."migration.go" = { name = "旧版工作区迁移", method = "保留旧副本，完整复制后一次生效" }
 files."migration_test.go" = { name = "升级与首次安装测试" }

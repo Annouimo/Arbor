@@ -3,20 +3,16 @@ package ui
 import (
 	"github.com/Annouimo/Arbor/navigation"
 	"github.com/Annouimo/Arbor/workspace"
+	s "github.com/egoist/mygo/style"
 	"github.com/egoist/mygo/ui"
 	"slices"
-	"strings"
 )
 
 // Measure the actual typeface, including fallback glyphs for mixed scripts.
 // 列宽和展开空间分配以正常宽桌面窗口为主；空间不足自然横向滚动，
 // 窄窗口保持基本可用即可，不再专门优化窄窗口排版。保留 leaf 与主动展开规则。
 func measure(v string, size float32) float32 {
-	var w float32
-	for _, g := range ui.Shape(v, ui.Font{Size: size}) {
-		w += g.Advance
-	}
-	return w
+	return ui.ShapeText(v, s.FontSize(size), 0).Width
 }
 func naturalWidths(nodes []*navigation.Node, raw bool) []float32 {
 	widths := make([]float32, len(nodes))
@@ -47,19 +43,8 @@ func wrapped(v string, size, width float32) float32 {
 	if v == "" {
 		return 0
 	}
-	var rows float32
-	for line := range strings.SplitSeq(v, "\n") {
-		rows++
-		var x float32
-		for _, g := range ui.Shape(line, ui.Font{Size: size}) {
-			if x+g.Advance > width {
-				x = 0
-				rows++
-			}
-			x += g.Advance
-		}
-	}
-	return rows*(size*1.4) + 2
+	// Use the same wrapping and cached shaping as the visible Text.
+	return ui.ShapeText(v, s.FontSize(size), max(1, width)).Height + 2
 }
 
 // Charge an entire level before admitting any automatic descendants.

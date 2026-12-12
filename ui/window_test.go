@@ -3,6 +3,7 @@ package ui
 import (
 	"github.com/Annouimo/Arbor/navigation"
 	"github.com/Annouimo/Arbor/workspace"
+	s "github.com/egoist/mygo/style"
 	"github.com/egoist/mygo/ui"
 	"testing"
 	"time"
@@ -75,5 +76,31 @@ func TestColumnBudget(t *testing.T) {
 	}
 	if wrapped("长说明 mixed 需要换行", 12, 45) <= wrapped("长说明 mixed 需要换行", 12, 300) {
 		t.Fatal("wrapping ignored")
+	}
+}
+
+func TestRestoreDelayedMedia(t *testing.T) {
+	for _, moved := range []bool{false, true} {
+		height := ui.NewSignal(float32(360))
+		sc := ui.NewScrollState()
+		tt := ui.NewTester(func() {
+			ui.ScrollView().TrackScroll(sc).Style(s.Height(200)).Children(func() { ui.Box().Style(s.Height(height), s.NoShrink(true)) })
+			restorePaper(sc, 410)
+		}, 700, 400)
+		tt.Advance(time.Second)
+		if sc.Y() <= 0 || sc.Y() >= 410 {
+			t.Fatal("not clamped", sc.Y())
+		}
+		want := float32(410)
+		if moved {
+			want = 34
+			sc.ScrollTo(0, want)
+			tt.Advance(time.Second)
+		}
+		height.Set(920)
+		tt.Advance(time.Second)
+		if sc.Y() != want {
+			t.Fatal(moved, sc.Y(), want)
+		}
 	}
 }

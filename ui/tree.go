@@ -161,24 +161,34 @@ func (a *App) overview(c palette) {
 		nodes = nodes[:1]
 	}
 	preferred := naturalWidths(nodes, b.Raw)
+	// Share one subtitle line, letting only longer descriptions grow.
+	header := float32(38)
+	if len(nodes) > 1 {
+		for _, n := range nodes {
+			if n.Method != "" || n.Prior != n.Info {
+				header = 62
+				break
+			}
+		}
+	}
 	strip := ui.Row().TrackScroll(horizontal)
 	if len(nodes) == 1 {
 		strip.Style(s.Justify(s.Center))
 	}
 	strip.Style(s.Grow(1), s.MinHeight(0), s.Background(c.paper), s.Overflow(s.ScrollX)).Children(func() {
 		for i, n := range nodes {
-			a.column(c, n, i, func() float32 { return fitWidth(preferred, i, a.ctx.Size().Get().Width) })
+			a.column(c, n, i, header, func() float32 { return fitWidth(preferred, i, a.ctx.Size().Get().Width) })
 		}
 	})
 	a.ctx.After(time.Millisecond, func() { horizontal.ScrollTo(b.X, 0) })
 }
-func (a *App) column(c palette, n *navigation.Node, i int, width func() float32) {
+func (a *App) column(c palette, n *navigation.Node, i int, header float32, width func() float32) {
 	b := a.branch
 	change := ui.NewSignal(0)
 	sc := ui.NewScrollState()
 	a.columns[n.Path] = sc
 	ui.Column().Style(s.Width(width), s.Height(s.Fill), s.NoShrink(true), s.Background(c.paper), s.BorderWidth(0, 0, 0, float32(min(i, 1))), s.BorderColor(c.line)).Children(func() {
-		ui.Column().Style(s.Padding(8, 10), s.Gap(3), s.BorderWidth(0, 0, 1, 0), s.BorderColor(c.line)).Tooltip(n.Path).Children(func() {
+		ui.Column().Style(s.MinHeight(header), s.NoShrink(true), s.Padding(9, 11, 7), s.Gap(4), s.BorderWidth(0, 0, 1, 0), s.BorderColor(c.line)).Tooltip(n.Path).Children(func() {
 			ui.Row().Style(s.Align(s.Center), s.Gap(7)).Children(func() {
 				if i == 0 {
 					logo(19)
@@ -189,8 +199,7 @@ func (a *App) column(c palette, n *navigation.Node, i int, width func() float32)
 				if i == 0 && (b.Raw || v == ".") {
 					v = a.project.Name()
 				}
-				label(v, 14, nodeInk(n, c)).Style(s.Grow(1), s.FontWeight(650))
-
+				label(v, 15, nodeInk(n, c)).Style(s.Grow(1), s.FontWeight(650))
 			})
 			if !b.Raw {
 				details(n, c)
@@ -207,7 +216,7 @@ func (a *App) column(c palette, n *navigation.Node, i int, width func() float32)
 				}
 			})
 		})
-		viewport.Style(s.Grow(1), s.MinHeight(0), s.Padding(4, 4, 14)).Children(func() {
+		viewport.Style(s.Grow(1), s.MinHeight(0), s.Padding(6, 4, 14)).Children(func() {
 			plan := ui.NewMemoFunc(func() map[*navigation.Node]bool {
 				change.Get()
 				size := a.ctx.Size().Get()
@@ -295,9 +304,11 @@ func (a *App) children(c palette, parent *navigation.Node, depth int, change *ui
 				text.Style(s.Grow(0), s.Shrink(1))
 			}
 			text.Children(func() {
-				weight := 500
-				if n.Dir || n.Name != "" && !b.Raw {
-					weight = 600
+				weight := 400
+				if n.Dir {
+					weight = 550
+				} else if n.Name != "" && !b.Raw {
+					weight = 475
 				}
 				label(title, 13, ink).Style(s.FontWeight(weight))
 				if !b.Raw && !link {

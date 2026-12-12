@@ -111,13 +111,6 @@ func (a *App) View() {
 			a.load(a.project, true)
 		}
 	})
-	for key, d := range map[ui.Key][2]int{ui.KeyUp: {0, 1}, ui.KeyDown: {0, -1}, ui.KeyLeft: {-1, 0}, ui.KeyRight: {1, 0}} {
-		ui.Shortcut(0, key, func() {
-			if a.branch != nil && a.branch.File == "" {
-				a.move(d[0], d[1])
-			}
-		})
-	}
 	ui.Dynamic(func() {
 		c := colors(a.ctx.Theme().Dark)
 		ui.Column().Style(s.Width(s.Fill), s.Height(s.Fill), s.Background(c.bg), s.TextColor(c.ink), s.FontSize(14)).Children(func() {
@@ -143,6 +136,11 @@ func (a *App) View() {
 					if a.branch.File != "" {
 						a.document(c)
 					} else {
+						for key, d := range map[ui.Key][2]int{ui.KeyUp: {0, 1}, ui.KeyDown: {0, -1}, ui.KeyLeft: {-1, 0}, ui.KeyRight: {1, 0}} {
+							ui.Shortcut(0, key, func() {
+								a.move(d[0], d[1])
+							})
+						}
 						a.overview(c)
 					}
 					a.dx, a.dy = 0, 0
@@ -304,13 +302,15 @@ func (a *App) manager(c palette) {
 func (a *App) statusLine(c palette) {
 	b := a.branch
 	h := a.history.ByID[b.ID]
-	ui.Row().Style(a.sceneMotion(), s.MinHeight(32), s.NoShrink(true), s.Padding(1, 14), s.Gap(10), s.Align(s.Center)).Children(func() {
+	ui.Row().Style(s.MinHeight(32), s.NoShrink(true), s.Padding(1, 14), s.Gap(10), s.Align(s.Center)).Children(func() {
 		v := fmt.Sprintf("%d / %d", len(b.Stages)-b.Index(), len(b.Stages))
 		if b.Index() < 0 {
 			v = "固定快照"
 		}
-		label(v, 12, c.muted)
-		label(h.Date+"   "+h.ID[:8], 12, c.muted).Tooltip(h.ID)
+		ui.Row().Style(a.sceneMotion(), s.Gap(10), s.Align(s.Center), s.NoShrink(true)).Children(func() {
+			label(v, 12, c.muted)
+			label(h.Date+"   "+h.ID[:8], 12, c.muted).Tooltip(h.ID)
+		})
 		if h.Summary == "" {
 			space()
 		} else {
@@ -330,5 +330,16 @@ func (a *App) statusLine(c palette) {
 // Keep the large reading surface sharp at rest. The leading strip carries
 // direction while changed rows move between their own matched positions.
 func (a *App) sceneMotion() s.Attr {
-	return s.Of(s.Enter(s.X(a.dx), s.Y(a.dy), s.Opacity(.72)), ui.Animate(&ui.Transition{Animation: ui.Animation{Duration: 165 * time.Millisecond}, Pose: true, Opacity: true}))
+	axis := func(offset float32) *ui.Animated {
+		if offset == 0 {
+			return nil
+		}
+		v := ui.NewAnimated(offset, ui.Animation{Duration: 165 * time.Millisecond})
+		v.Set(0)
+		return v
+	}
+	if a.dx == 0 && a.dy == 0 {
+		return s.Of()
+	}
+	return ui.LivePose(ui.AnimatedPose{X: axis(a.dx), Y: axis(a.dy)})
 }

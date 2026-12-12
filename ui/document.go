@@ -36,9 +36,9 @@ func (a *App) pathMenu(m *ui.Menu, p string, old bool) {
 func (a *App) document(c palette) {
 	b, d := a.branch, a.doc
 	diff := d != nil && d.Diff && b.Mode == "diff"
-	ui.Row().Style(a.sceneMotion(), s.Padding(5, 14), s.Align(s.Center), s.Gap(9), s.Height(46)).Children(func() {
+	ui.Row().Style(s.Padding(5, 14), s.Align(s.Center), s.Gap(9), s.Height(46)).Children(func() {
 		small("‹  工程结构", a.back, c)
-		label(b.File, 14, c.ink).Style(s.Grow(1), s.MaxLines(1), s.FontWeight(600)).Tooltip(b.File).ContextMenu(func(m *ui.Menu) { a.pathMenu(m, b.File, a.previous || d != nil && d.Kind == "D") })
+		label(b.File, 14, c.ink).Style(a.sceneMotion(), s.Grow(1), s.MaxLines(1), s.FontWeight(600)).Tooltip(b.File).ContextMenu(func(m *ui.Menu) { a.pathMenu(m, b.File, a.previous || d != nil && d.Kind == "D") })
 		if d == nil {
 			return
 		}
@@ -120,7 +120,7 @@ func (a *App) document(c palette) {
 	ui.OnCleanup(cancel)
 	sc := ui.NewScrollState()
 	a.paper = sc
-	ui.ScrollView().TrackScroll(sc).Style(s.Grow(1), s.Align(s.Center), s.Padding(32, 26, 60), s.Background(c.paper)).Children(func() {
+	ui.ScrollView().Focusable().AutoFocus().TrackScroll(sc).Style(s.Grow(1), s.Align(s.Center), s.Padding(32, 26, 60), s.Background(c.paper)).Children(func() {
 		if d.Image != nil {
 			ui.Image(func() ui.ImageSource { return d.Image }).Style(s.MaxWidth(s.Fill))
 			return
@@ -129,12 +129,26 @@ func (a *App) document(c palette) {
 			d.View(ctx, a.anchor, func(p, h string, old bool) { a.read(p, h, old) }, d.ID == a.tree.Before)
 		})
 	})
-	if a.anchor == "" {
-		y := float32(b.Y)
-		a.ctx.After(10*time.Millisecond, func() {
-			if a.paper == sc {
-				sc.ScrollTo(0, y)
-			}
-		})
+	if a.anchor == "" && b.Y > 0 {
+		restorePaper(sc, float32(b.Y))
 	}
+}
+
+// Images resolve after initial layout. Keep a clamped restoration pending
+// until it fits, but never fight a reader who has started scrolling.
+func restorePaper(sc *ui.ScrollState, y float32) {
+	var last float32
+	done := false
+	ui.Watch(sc.MaxY, func(limit, _ float32) {
+		if done || limit <= 0 {
+			return
+		}
+		if sc.Scrolling() || last > 0 && (sc.Y() < last-1 || sc.Y() > last+1) {
+			done = true
+			return
+		}
+		last = min(y, limit)
+		sc.ScrollTo(0, last)
+		done = last == y
+	})
 }

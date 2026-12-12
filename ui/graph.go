@@ -59,7 +59,7 @@ func (a *App) graph(c palette) {
 				height = 47
 			}
 		}
-		row(r.Label(), func() { a.selectCommit(r.ID) }, c).Style(s.Width(s.Fill), s.Height(height), s.Radius(0), s.Background(bg), s.Padding(0, 15), s.Gap(10), s.Hover(s.Background(c.hover))).Tooltip(r.ID + "\n" + r.Subject + "\n" + r.Summary).Children(func() {
+		row(r.Label(), func() { a.selectCommit(r.ID) }, c).Style(s.Width(s.Fill), s.Height(height), s.Radius(0), s.Background(bg), s.Padding(0, 15), s.Gap(12), s.Hover(s.Background(c.hover))).Tooltip(r.ID + "\n" + r.Subject + "\n" + r.Summary).Children(func() {
 			ui.Box().Style(s.NoShrink(true), s.Width(laneWidth*float32(lanes)+4), s.Height(s.Fill)).Draw(func(p *ui.Painter, box ui.Rect) {
 				x := func(i int) float32 { return box.X + 8 + float32(i)*laneWidth }
 				mid := box.Y + box.H/2
@@ -79,6 +79,9 @@ func (a *App) graph(c palette) {
 					var curve ui.Path
 					bend := (bottom - y) * .58
 					curve.MoveTo(left, y).CubeTo(left, y+bend, right, bottom-bend, right, bottom)
+					if e.From-e.To > 1 || e.To-e.From > 1 {
+						p.StrokePath(&curve, 4.8, bg)
+					}
 					p.StrokePath(&curve, 1.8, color(e.To))
 				}
 				if r.Incoming {
@@ -101,7 +104,7 @@ func (a *App) graph(c palette) {
 				}
 			})
 			if len(r.Heads) > 0 {
-				label(strings.Join(r.Heads, " · "), 12, c.accent).Style(s.Background(c.tint), s.Padding(2, 7), s.MaxWidth(170), s.Radius(5), s.MaxLines(1))
+				label(strings.Join(r.Heads, " · "), 12, c.accent).Style(s.Background(c.tint), s.Padding(2, 7), s.MaxWidth(170), s.Radius(5), s.MaxLines(1)).Tooltip(strings.Join(r.Heads, " · "))
 			}
 			if len(r.Parents) > 1 {
 				label("合并", 12, c.amber)
@@ -113,7 +116,7 @@ func (a *App) graph(c palette) {
 						label(r.Summary, 12, c.muted).Style(s.MaxLines(1))
 					}
 				} else {
-					label(r.Subject, 13, c.muted).Style(s.MaxLines(1))
+					label(r.Label(), 13, c.muted).Style(s.MaxLines(1))
 				}
 			})
 			label(r.ID[:8]+"    "+r.Date, 12, c.muted).Style(s.NoShrink(true))
