@@ -1,2 +1,2 @@
-title = "确定 Arbor 首个正式版本的发布策略"
-summary = "原生版已获体验认可，沿用 v0.2.0；建立可重复的 Apple Silicon DMG 与 Linux 发布流程，验证正式产物及授权后接管 main、发布 Release，随后按需维护。当前仅确定发布要求，尚未构建或发布。"
+title = "建立 Arbor 原生双平台发布候选流程"
+summary = "从同一提交构建 Apple Silicon DMG 和 Linux amd64 DEB、TAR.GZ，检查签名、资源、启动及校验和，供授权后快进主线并发布。"

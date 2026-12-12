@@ -1,0 +1,111 @@
+name: Arbor packages
+on:
+  push:
+    branches: [dev-native]
+    paths: [.github/workflows/release.yml, mygo.json]
+  workflow_dispatch:
+permissions:
+  contents: read
+
+jobs:
+  build:
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - {os: macos-15, target: darwin/arm64}
+          - {os: ubuntu-24.04, target: linux/amd64}
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-go@v5
+        with:
+          go-version-file: go.mod
+      - name: Test and build
+        run: |
+          go test ./...
+          go tool mygo vet .
+          go tool mygo build -platform ${{ matrix.target }}
+      - name: Verify packaged application
+        shell: bash
+        run: |
+          version=$(jq -er .version mygo.json)
+          out=$RUNNER_TEMP/packages
+          mkdir "$out"
+          if [[ $RUNNER_OS == macOS ]]; then
+            dmg=dist/darwin-arm64/arbor-$version-arm64.dmg
+            hdiutil verify "$dmg"
+            mount=$RUNNER_TEMP/image
+            hdiutil attach -readonly -nobrowse -mountpoint "$mount" "$dmg"
+            trap 'hdiutil detach "$mount"' EXIT
+            app=$mount/Arbor.app
+            codesign --verify --strict --deep "$app"
+            codesign -dv "$app" 2>&1 | grep 'Signature=adhoc'
+            plist=$app/Contents/Info.plist
+            test "$(plutil -extract CFBundleIdentifier raw "$plist")" = io.github.annouimo.arbor
+            test "$(plutil -extract CFBundleShortVersionString raw "$plist")" = "$version"
+            root=$app/Contents/Resources
+            test -s "$root/AppIcon.icns"
+            bin=$app/Contents/MacOS/Arbor
+            test "$(lipo -archs "$bin")" = arm64
+            cp "$dmg" "$out/"
+          else
+            sudo apt-get update -qq
+            deb=dist/linux-amd64/arbor_${version}_amd64.deb
+            archive=dist/linux-amd64/arbor-$version-linux-amd64.tar.gz
+            test "$(dpkg-deb -f "$deb" Version)" = "$version"
+            test "$(dpkg-deb -f "$deb" Architecture)" = amd64
+            sudo apt-get install -y xvfb xauth fonts-noto-cjk "./$deb"
+            mkdir "$RUNNER_TEMP/archive"
+            tar xzf "$archive" -C "$RUNNER_TEMP/archive"
+            root=/opt/arbor
+            bin=$root/arbor
+            cmp "$bin" "$RUNNER_TEMP/archive/arbor"
+            diff -r licenses "$RUNNER_TEMP/archive/licenses"
+            cmp resources/icon.png "$RUNNER_TEMP/archive/icon.png"
+            cp "$archive" "$deb" "$out/"
+          fi
+          diff -r licenses "$root/licenses"
+          cmp resources/icon.png "$root/icon.png"
+          go version -m "$bin" > "$RUNNER_TEMP/build.txt"
+          grep -F "vcs.revision=$GITHUB_SHA" "$RUNNER_TEMP/build.txt"
+          grep mygo_noinspector "$RUNNER_TEMP/build.txt"
+          export MYGO_AUTOMATION=$RUNNER_TEMP/test.sock
+          if [[ $RUNNER_OS == Linux ]]; then
+            Xvfb :93 -screen 0 1440x900x24 &
+            export DISPLAY=:93
+            sleep 1
+          fi
+          "$bin" &
+          pid=$!
+          sleep 5
+          kill -0 "$pid"
+          test ! -e "$MYGO_AUTOMATION"
+          kill "$pid"
+          wait "$pid" || true
+      - uses: actions/upload-artifact@v4
+        with:
+          name: ${{ matrix.os }}
+          path: ${{ runner.temp }}/packages/*
+          if-no-files-found: error
+
+  candidate:
+    needs: build
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          merge-multiple: true
+          path: packages
+      - working-directory: packages
+        run: |
+          sha256sum *.dmg *.deb *.tar.gz > SHA256SUMS
+          test "$(wc -l < SHA256SUMS)" = 3
+          sha256sum -c SHA256SUMS
+      - uses: actions/upload-artifact@v4
+        with:
+          name: Arbor-${{ github.sha }}
+          path: packages/

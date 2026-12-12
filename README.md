@@ -2,9 +2,16 @@
 
 用工程语义和 Git 阶段阅读人与 AI 协作的成果。Go + MyGo 原生桌面应用，仅阅读远程已提交内容。
 
+## [下载 Arbor](https://github.com/Annouimo/Arbor/releases/latest)
+
+需要系统 Git 2.33+。从 Release 下载对应安装包与 SHA256SUMS，在下载目录用 macOS 的 `shasum -a 256 文件名` 或 Linux 的 `sha256sum 文件名` 核对摘要。
+
+- Apple Silicon · macOS 13+：打开 DMG，将 Arbor 拖入“应用程序”。仅有 ad hoc 签名，未经 Apple 公证，Gatekeeper 可能拦截。确认来源和摘要后，如首次启动被拦截，可在“系统设置 → 隐私与安全性”中仅对 Arbor 选择“仍要打开”。若提示损坏或校验不符，请停止安装并重新下载，不要关闭系统保护。
+- Linux amd64 · GTK 4.14+ 和中文字体：Debian 系可用 `sudo apt install ./arbor_0.2.0_amd64.deb`，或解压 TAR.GZ 后运行目录中的 `./arbor`。
+
 ## 开始阅读
 
-安装系统 Git 2.33 或更高版本，在仓库菜单输入 GitHub 的 owner/repo、HTTPS 或 SSH 地址。首次完整裸克隆，之后可离线阅读。需要认证时请事先配置系统 Git 的凭据或 SSH 密钥。只有点击“获取更新”才同步全部分支，远程删除和改写也会反映到本地。移除仅删除 Arbor 的阅读副本和现场。
+在仓库菜单输入 GitHub 的 owner/repo、HTTPS 或 SSH 地址。首次完整裸克隆，之后可离线阅读。需要认证时请事先配置系统 Git 的凭据或 SSH 密钥。只有点击“获取更新”才同步全部分支，远程删除和改写也会反映到本地。移除仅删除 Arbor 的阅读副本和现场。
 
 - 左右切换分支，上看较早阶段，下看较新阶段。也可以在顶栏滑动或点击箭头。点击当前分支或按 ⌘G 打开真实历史图，⌘O 切换仓库，⌘R 获取更新。Linux 使用 Ctrl。
 - 工程结构默认铺满窗口。目录可展开，箭头入口定位关注列，右键可复制路径或 GitHub 固定链接。“原始树”显示真实名称和层级。

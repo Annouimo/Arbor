@@ -72,3 +72,7 @@ leaf = true
 ["resources"]
 name = "应用图标"
 files."arbor-icon.svg" = { name = "生长", method = "平台图标与界面标识的矢量源" }
+
+[".github/workflows"]
+name = "发布验证"
+files."release.yml" = { name = "双平台安装包与统一校验文件" }
