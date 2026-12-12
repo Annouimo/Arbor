@@ -1,2 +1,2 @@
-title = "建立 Arbor 原生双平台发布候选流程"
-summary = "从同一提交构建 Apple Silicon DMG 和 Linux amd64 DEB、TAR.GZ，检查签名、资源、启动及校验和，供授权后快进主线并发布。"
+title = "Arbor 转入日常使用与按需维护"
+summary = "正式版 v0.2.0 已发布，旧 Web Reader 已退役。收敛长期协作约定及 dev 发布候选工作流；本次不修改应用运行代码或已发布版本。"
