@@ -13,6 +13,15 @@
 - Huncrow 技术参考固定在 [d7b28c4](https://github.com/Licoy/huncrow/tree/d7b28c41f6e60ec36fb6871ed22ae585ea0fdcb8)，重点查看 internal/app/{languages,editor,diff,diff_overview,gitgraph}.go、internal/gitx/graph.go 与 internal/theme/，优先复用 MyGo 已有组件而非移植应用代码。该版本依赖 MyGo v0.10.0，与本分支确定的 1.0 不同，实际接口、版本兼容与视觉性能均需验证。
 - 设计意见在对应源码注释中维护。阶段成果经人工批准后合入 main；不擅自修改其他仓库、发布或修改生产配置。
 
+## 发布与维护
+
+- 当前原生版已获人工体验认可，以 `1a1cc66` 为产品验收基线。首个 Arbor 正式版本沿用 `mygo.json` 的 0.2.0，发布标签 v0.2.0；保留旧 Claristruct Alpha 版本与 Git 历史。发布前核实标签未被占用，版本、标签、构建提交与产物一致。
+- 使用 GitHub Actions 建立简单、可重复的原生发布流程。macOS Runner 通过已锁定的 MyGo CLI 生成 Apple Silicon DMG，Linux Runner 生成 amd64 DEB 与 TAR.GZ；不专门适配 Intel Mac 或 Windows，不引入自动更新、独立下载服务或额外打包框架。参考 [MyGo beta.11 发布说明](https://github.com/egoist/mygo/blob/v1.0.0-beta.11/docs-zh/distribution.md) 与 [GitHub Actions 示例](https://github.com/egoist/mygo/blob/v1.0.0-beta.11/docs/github-actions.md)，仅采用所需能力；未配置更新系统时直接用 Actions/gh 汇集并上传产物。
+- 在候选提交完成 Go 测试、MyGo vet、正式构建及必要启动/安装包验证，检查应用标识、图标、版本、旧数据迁移、第三方授权随包分发，确认正式包未开启调试或自动化控制入口。不得将无法执行的实机验证宣称为通过。发现真实发布阻塞才修复，不再扩大产品范围。
+- macOS 暂用 ad hoc 签名，不配置 Developer ID 或 Apple 公证；README 与 Release 说明准确标明平台及 Git/GTK 运行条件、未公证与 Gatekeeper 可能拦截的限制，并提供安全的首次启动说明。保留上游许可和来源，不擅自选择本项目自身的开源许可证。
+- 发布须获人工明确授权。收到正式发布任务后，先在 dev-native 完成必要的发布配置及验证，确认 main 无独立变更后以快进方式接管主线，保留完整历史；由同一提交生成版本标签。先创建 Release 草稿，核对完整的 DMG、DEB、TAR.GZ 和统一 SHA256SUMS，所有必要构建成功才公开发布；失败则保留草稿或候选状态并说明阻塞，不发布不完整版本。通过后将 v0.2.0 标为最新正式版本，不覆盖既有发布。README 保持简洁，增加正式下载入口。
+- Arbor 发布后转入日常使用与按需维护。本次不修改 Website、不退役旧 Web Reader、不删除历史分支；旧版清理由独立任务完成，避免连带触发网站生产部署。
+
 ## 历史参考
 
 - [旧版 Core 与第一阶段调研](https://github.com/Annouimo/Arbor/tree/b4e0bf8bc49f23f20d550c283284d45f96d13c22)：[research.md](https://github.com/Annouimo/Arbor/blob/b4e0bf8bc49f23f20d550c283284d45f96d13c22/docs/agents/research.md)、[decisions.md](https://github.com/Annouimo/Arbor/blob/b4e0bf8bc49f23f20d550c283284d45f96d13c22/docs/agents/decisions.md)。历史调研中的产品规则、技术版本及迁移建议只作参考；与本分支当前源码注释、语义格式及协作约定不一致时，以当前设计为准。实测结果仍可作为对照。
