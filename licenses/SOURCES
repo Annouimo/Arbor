@@ -8,3 +8,5 @@ See KaTeX and OFL.txt. No JavaScript renderer included.
 Material Icon Theme 89aa323701562b3df6faddc30f23b586a1c4ef0d
 https://github.com/material-extensions/vscode-material-icon-theme
 ui/icons, MIT, see Material.
+
+MyGo v1.0.0-beta.13 (MIT), https://github.com/egoist/mygo. See MyGo and versioned Go dependency notices.

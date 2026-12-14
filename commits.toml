@@ -1,2 +1,2 @@
-title = "Arbor 转入日常使用与按需维护"
-summary = "正式版 v0.2.0 已发布，旧 Web Reader 已退役。收敛长期协作约定及 dev 发布候选工作流；本次不修改应用运行代码或已发布版本。"
+title = "Arbor 0.3.0 按手势切换分支和阶段"
+summary = "升级 MyGo beta.13，三端共享导航、只读源码与差异视图、系统 Git 阅读流程。保留 Reader 迁移和离线副本。Windows 便携包为实验性支持。"
