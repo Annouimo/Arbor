@@ -27,6 +27,7 @@ jobs:
       - name: Test and build
         run: |
           go test ./...
+          go vet ./...
           go tool mygo vet .
           go tool mygo build -platform ${{ matrix.target }}
       - name: Verify packaged application
@@ -93,7 +94,7 @@ jobs:
           if-no-files-found: error
 
   candidate:
-    needs: build
+    needs: [build, windows]
     runs-on: ubuntu-24.04
     steps:
       - uses: actions/download-artifact@v4
@@ -102,10 +103,66 @@ jobs:
           path: packages
       - working-directory: packages
         run: |
-          sha256sum *.dmg *.deb *.tar.gz > SHA256SUMS
-          test "$(wc -l < SHA256SUMS)" = 3
+          sha256sum *.dmg *.deb *.tar.gz *.zip > SHA256SUMS
+          test "$(wc -l < SHA256SUMS)" = 4
           sha256sum -c SHA256SUMS
       - uses: actions/upload-artifact@v4
         with:
           name: Arbor-${{ github.sha }}
           path: packages/
+
+  windows:
+    if: github.ref == 'refs/heads/dev'
+    runs-on: windows-2025
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-go@v5
+        with:
+          go-version-file: go.mod
+      - name: Test Git for Windows and build portable program
+        shell: bash
+        run: |
+          set -eu
+          git --version
+          go test ./repository ./ui -run 'TestRemoteLifecycle|TestNavigationGesture'
+          go tool mygo build -platform windows/amd64 -skip-installer
+      - name: Verify extracted program
+        shell: pwsh
+        run: |
+          $version = (Get-Content mygo.json -Raw | ConvertFrom-Json).version
+          $zip = "Arbor-$version-windows-amd64.zip"
+          Compress-Archive dist/windows-amd64/* $zip
+          $root = Join-Path $env:RUNNER_TEMP '中文 解压'
+          Expand-Archive $zip $root
+          $exe = Join-Path $root 'Arbor.exe'
+          if (!(Test-Path "$root/licenses/MyGo")) { throw 'Missing licenses' }
+          $meta = go version -m $exe | Out-String
+          if (!$meta.Contains("vcs.revision=$env:GITHUB_SHA") -or !$meta.Contains('mygo_noinspector')) { throw $meta }
+          if ((Get-AuthenticodeSignature $exe).Status -ne 'NotSigned') { throw 'Unexpected signature' }
+          Add-Type -AssemblyName System.Drawing
+          if (![Drawing.Icon]::ExtractAssociatedIcon($exe)) { throw 'No icon' }
+          $env:MYGO_AUTOMATION = "$root/test.sock"
+          $proc = Start-Process $exe -PassThru
+          try {
+            Start-Sleep 6
+            $proc.Refresh()
+            if (!$proc.MainWindowHandle -or $proc.HasExited -or !$proc.Responding -or (Test-Path $env:MYGO_AUTOMATION)) { throw 'Startup failed' }
+            $shell = New-Object -ComObject WScript.Shell
+            if (!$shell.AppActivate($proc.Id)) { throw 'Cannot focus window' }
+            $shell.SendKeys('^o')
+            Start-Sleep 1
+            $shell.SendKeys('{ESC}')
+            Start-Sleep 1
+            [void]$proc.CloseMainWindow()
+            if (!$proc.WaitForExit(15000) -or $proc.ExitCode -ne 0) { throw 'Exit failed' }
+          } finally {
+            if (!$proc.HasExited) { $proc.Kill() }
+          }
+      - uses: actions/upload-artifact@v4
+        with:
+          name: windows
+          path: '*.zip'
+          if-no-files-found: error
