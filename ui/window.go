@@ -239,19 +239,62 @@ func (a *App) bar(c palette) {
 		})
 	})
 }
+
+type navigationGesture struct {
+	last   time.Time
+	active bool
+	dx, dy float32
+}
+
+// 有阶段的触控板只在松手时提交净位移。普通滚轮没有结束事件。
+func (g *navigationGesture) step(e ui.ScrollEvent, now time.Time) (int, int) {
+	if e.Momentum {
+		return 0, 0
+	}
+	x, y := e.DX, e.DY
+	threshold := float32(2)
+	switch e.Phase {
+	case ui.ScrollCanceled:
+		g.active = false
+		return 0, 0
+	case ui.ScrollBegan:
+		g.active, g.dx, g.dy = true, x, y
+		return 0, 0
+	case ui.ScrollMoved:
+		if g.active {
+			g.dx += x
+			g.dy += y
+		}
+		return 0, 0
+	case ui.ScrollEnded:
+		if !g.active {
+			return 0, 0
+		}
+		g.active = false
+		x += g.dx
+		y += g.dy
+		threshold = 24
+	default:
+		g.active = false
+		if now.Sub(g.last) < 240*time.Millisecond {
+			return 0, 0
+		}
+	}
+	if max(scrollAbs(x), scrollAbs(y)) < threshold {
+		return 0, 0
+	}
+	if e.Phase == ui.ScrollNoPhase {
+		g.last = now
+	}
+	if scrollAbs(x) > scrollAbs(y) {
+		return int(math.Copysign(1, float64(x))), 0
+	}
+	return 0, -int(math.Copysign(1, float64(y)))
+}
+
 func (a *App) scrollBranches(e ui.ScrollEvent) bool {
-	if e.Momentum || time.Since(a.wheel) < 240*time.Millisecond {
-		return true
-	}
-	x, y := float64(e.DX), float64(e.DY)
-	if math.Max(math.Abs(x), math.Abs(y)) < 2 {
-		return true
-	}
-	a.wheel = time.Now()
-	if math.Abs(x) > math.Abs(y) {
-		a.move(int(math.Copysign(1, x)), 0)
-	} else {
-		a.move(0, -int(math.Copysign(1, y)))
+	if x, y := a.wheel.step(e, time.Now()); x != 0 || y != 0 {
+		a.move(x, y)
 	}
 	return true
 }
@@ -343,3 +386,5 @@ func (a *App) sceneMotion() s.Attr {
 	}
 	return ui.LivePose(ui.AnimatedPose{X: axis(a.dx), Y: axis(a.dy)})
 }
+
+func scrollAbs(x float32) float32 { return max(x, -x) }

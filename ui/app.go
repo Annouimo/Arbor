@@ -13,7 +13,6 @@ import (
 	"path/filepath"
 	"slices"
 	"strings"
-	"time"
 )
 
 type App struct {
@@ -38,7 +37,7 @@ type App struct {
 	anchor                        string
 	previous                      bool
 
-	wheel   time.Time
+	wheel   navigationGesture
 	pending *workspace.Branch
 	dx, dy  float32
 }
