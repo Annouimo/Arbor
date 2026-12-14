@@ -12,7 +12,10 @@ import (
 // service, credentials or local-path support in the application are needed.
 func TestRemoteLifecycle(t *testing.T) {
 	ctx := t.Context()
-	root := t.TempDir()
+	root := filepath.Join(t.TempDir(), "中文 工作区")
+	if err := os.Mkdir(root, 0700); err != nil {
+		t.Fatal(err)
+	}
 	remote := filepath.Join(root, "origin")
 	if err := os.Mkdir(remote, 0700); err != nil {
 		t.Fatal(err)
@@ -41,13 +44,11 @@ func TestRemoteLifecycle(t *testing.T) {
 	first := commit("one")
 	second := commit("two")
 	git("branch", "obsolete")
-	wrapper := filepath.Join(root, "ssh")
-	if err := os.WriteFile(wrapper, []byte("#!/bin/sh\nexec git-upload-pack \"$ARBOR_FIXTURE\"\n"), 0700); err != nil {
-		t.Fatal(err)
-	}
-	t.Setenv("PATH", root+":"+os.Getenv("PATH"))
-	t.Setenv("ARBOR_FIXTURE", remote)
 	t.Setenv("HOME", root)
+	t.Setenv("ARBOR_FIXTURE", filepath.ToSlash(remote))
+	// Git for Windows 也通过自带的 sh 执行 core.sshCommand。
+	git("config", "--file", filepath.Join(root, ".gitconfig"), "core.sshCommand", `git upload-pack "$ARBOR_FIXTURE" #`)
+	git("config", "--file", filepath.Join(root, ".gitconfig"), "ssh.variant", "ssh")
 	r, err := Clone(ctx, root, "ssh://git@fixture.test/project.git")
 	if err != nil {
 		t.Fatal(err)
@@ -80,4 +81,8 @@ func TestRemoteLifecycle(t *testing.T) {
 	}
 	read(third, "rev-parse", "new")
 	read(first, "rev-parse", "primary")
+	t.Setenv("ARBOR_FIXTURE", filepath.ToSlash(remote))
+	if err := r.Fetch(ctx); err != nil {
+		t.Fatal(err)
+	}
 }
