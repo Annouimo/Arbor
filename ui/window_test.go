@@ -56,7 +56,7 @@ func TestWorkspace(t *testing.T) {
 func TestColumnBudget(t *testing.T) {
 	scene := &workspace.Branch{Scene: workspace.NewScene()}
 	branch := func(p string) *navigation.Node {
-		return &navigation.Node{Dir: true, Path: p, Marked: true, Children: []*navigation.Node{{Path: p + "/f", Info: navigation.Info{Method: "解释一行"}, Prior: navigation.Info{Method: "解释一行"}}}}
+		return &navigation.Node{Dir: true, Path: p, Marked: true, Children: []*navigation.Node{{Path: p + "/f", Info: navigation.Info{Description: "解释一行"}, Prior: navigation.Info{Description: "解释一行"}}}}
 	}
 	a, b, c := branch("a"), branch("b"), branch("c")
 	b.Counts[1] = 1

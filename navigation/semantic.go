@@ -1,7 +1,7 @@
 package navigation
 
 // semantic.toml 是对真实文件树的可选、渐进语义补充。
-// 延续现有 name、method、leaf 与文件标注的含义，不要求覆盖完整树，
+// name、description、leaf 与文件标注；兼容旧 method，不要求覆盖完整树，
 // 不另建独立知识对象系统。声明不能覆盖实际文件类型或隐藏真实源码。
 // 仅解释真实存在的目录和文件；不存在或类型不符的语义声明不生成虚拟节点。
 // 工程设计通过真实文件及必要注释表达，不建设未来路径或规划节点机制。
@@ -14,22 +14,41 @@ package navigation
 // 元素为仓库根目录相对路径；根列隐式存在，不需要列入数组。
 // 允许跨目录深度及祖先与后代同时成列，按真实树边界避免重复展开。
 // 缺省或空数组回退普通语义树，无效路径、重复项不妨碍阅读。
-// 不要求关注目录另外声明 name 或 method，不规定列数上限。
+// 不要求关注目录另外声明 name 或 description，不规定列数上限。
 import (
 	"context"
 	"github.com/Annouimo/Arbor/repository"
 	"github.com/pelletier/go-toml/v2"
 )
 
+// Info is the effective semantic annotation, independent of its TOML spelling.
 type Info struct {
-	Name, Method string
-	Leaf         bool
+	Name, Description string
+	Leaf              bool
 }
+
+type annotation struct {
+	Name        string
+	Description *string
+	Method      string
+	Leaf        bool
+}
+
+func (a annotation) info() Info {
+	description := a.Method
+	if a.Description != nil {
+		description = *a.Description
+	}
+	return Info{Name: a.Name, Description: description, Leaf: a.Leaf}
+}
+
 type declaration struct {
-	Name, Method string
-	Leaf         bool
-	Columns      []string
-	Files        map[string]Info
+	Name        string
+	Description *string
+	Method      string
+	Leaf        bool
+	Columns     []string
+	Files       map[string]annotation
 }
 type semantics map[string]declaration
 
@@ -49,8 +68,8 @@ func parse(ctx context.Context, r repository.Repo, files map[string]repository.E
 func (m semantics) info(p string, dir bool) Info {
 	if dir {
 		d := m[p]
-		return Info{d.Name, d.Method, d.Leaf}
+		return (annotation{Name: d.Name, Description: d.Description, Method: d.Method, Leaf: d.Leaf}).info()
 	}
 	d := m[parent(p)]
-	return d.Files[base(p)]
+	return d.Files[base(p)].info()
 }

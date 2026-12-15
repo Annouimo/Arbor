@@ -2,7 +2,7 @@
   "name": "Arbor",
   "slug": "arbor",
   "identifier": "io.github.annouimo.arbor",
-  "version": "0.3.0",
+  "version": "0.3.1",
   "icon": "resources/icon.png",
   "main": ".",
   "out": "dist",

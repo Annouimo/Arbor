@@ -1,59 +1,59 @@
 # 补充真实 Git 文件树；未标注的文件仍以真实结构为准。
-# name 表示职责，method 表示关键建设方式，columns 表示从左到右的关注目录。
+# name 表示职责，description 表示补充描述，columns 表示从左到右的关注目录。
 
 ["."]
 name = "Arbor"
-method = "Go + MyGo 1.0 原生 UI + 系统 Git"
+description = "Go + MyGo 1.0 原生 UI + 系统 Git"
 columns = ["repository", "navigation", "reading", "workspace", "ui"]
 files."main.go" = { name = "应用入口" }
 
 ["repository"]
 name = "仓库读取"
-method = "完整裸克隆 · 全分支显式同步"
+description = "完整裸克隆 · 全分支显式同步"
 files."repository.go" = { name = "仓库来源与读取边界" }
-files."git.go" = { name = "系统 Git 调用", method = "唯一 Git 实现，薄层调用" }
+files."git.go" = { name = "系统 Git 调用", description = "唯一 Git 实现，薄层调用" }
 files."repository_test.go" = { name = "远程改写、删除与失败恢复测试" }
 
 ["navigation"]
 name = "工程导航"
-method = "根树与单层关注列 · 渐进语义"
+description = "根树与单层关注列 · 渐进语义"
 files."tree.go" = { name = "工程结构与阅读层次" }
 files."tree_test.go" = { name = "语义树和变化测试" }
-files."semantic.go" = { name = "工程语义", method = "semantic.toml" }
+files."semantic.go" = { name = "工程语义", description = "semantic.toml" }
 
 ["reading"]
 name = "内容阅读"
-method = "原生文档、公式与代码差异"
-files."document.go" = { name = "文档与资源呈现", method = "MyGo 原生 Markdown" }
+description = "原生文档、公式与代码差异"
+files."document.go" = { name = "文档与资源呈现", description = "MyGo 原生 Markdown" }
 files."document_test.go" = { name = "文档和源码测试" }
-files."source.go" = { name = "源码与差异呈现", method = "相邻阶段左右分栏文本 Diff，整文件增删直接阅读" }
-files."math.go" = { name = "数学排版", method = "优先复用 ArcMD 纯 Go 排版核心" }
+files."source.go" = { name = "源码与差异呈现", description = "相邻阶段左右分栏文本 Diff，整文件增删直接阅读" }
+files."math.go" = { name = "数学排版", description = "优先复用 ArcMD 纯 Go 排版核心" }
 files."mathfonts.go" = { name = "数学字体与墨迹测量" }
 
 ["workspace"]
 name = "阅读工作区"
-method = "分支现场与固定版本"
+description = "分支现场与固定版本"
 files."workspace.go" = { name = "阅读来源与持久状态" }
-files."migration.go" = { name = "旧版工作区迁移", method = "保留旧副本，完整复制后一次生效" }
+files."migration.go" = { name = "旧版工作区迁移", description = "保留旧副本，完整复制后一次生效" }
 files."migration_test.go" = { name = "升级与首次安装测试" }
-files."session.go" = { name = "独立分支阅读现场", method = "相邻语义阶段比较与恢复" }
-files."history.go" = { name = "语义提交历史", method = "真实多分支 Git 图 + commits.toml 语义标注" }
+files."session.go" = { name = "独立分支阅读现场", description = "相邻语义阶段比较与恢复" }
+files."history.go" = { name = "语义提交历史", description = "真实多分支 Git 图 + commits.toml 语义标注" }
 files."history_test.go" = { name = "分叉、合并与阶段恢复测试" }
 
 ["ui"]
 name = "原生界面"
-method = "MyGo 1.0 Native UI"
-files."window.go" = { name = "主窗口与整体交互", method = "单排顶栏与二维阶段导航；文件阅读不挤压工程结构" }
-files."app.go" = { name = "工作区交互", method = "后台读取与现场恢复" }
-files."layout.go" = { name = "整列空间分配", method = "字形测量、视口高度与用户展开优先" }
-files."tree.go" = { name = "工程全貌", method = "根列与关注列共享树节点" }
-files."graph.go" = { name = "版本拓扑图", method = "按需绘制可见行" }
+description = "MyGo 1.0 Native UI"
+files."window.go" = { name = "主窗口与整体交互", description = "单排顶栏与二维阶段导航；文件阅读不挤压工程结构" }
+files."app.go" = { name = "工作区交互", description = "后台读取与现场恢复" }
+files."layout.go" = { name = "整列空间分配", description = "字形测量、视口高度与用户展开优先" }
+files."tree.go" = { name = "工程全貌", description = "根列与关注列共享树节点" }
+files."graph.go" = { name = "版本拓扑图", description = "按需绘制可见行" }
 files."document.go" = { name = "独立阅读层" }
 files."window_test.go" = { name = "布局和交互回归" }
 
 ["reading/tex"]
 name = "TeX 排版核心"
-method = "ArcMD 上游子集，产出基线与绘制指令"
+description = "ArcMD 上游子集，产出基线与绘制指令"
 leaf = true
 
 ["licenses"]
@@ -62,7 +62,7 @@ leaf = true
 
 ["ui/icons"]
 name = "文件类型图标"
-method = "Material Icon Theme 按需加载"
+description = "Material Icon Theme 按需加载"
 leaf = true
 
 ["reading/fonts"]
@@ -71,8 +71,8 @@ leaf = true
 
 ["resources"]
 name = "应用图标"
-files."arbor-icon.svg" = { name = "生长", method = "平台图标与界面标识的矢量源" }
+files."arbor-icon.svg" = { name = "生长", description = "平台图标与界面标识的矢量源" }
 
 [".github/workflows"]
 name = "发布验证"
-files."release.yml" = { name = "双平台安装包与统一校验文件" }
+files."release.yml" = { name = "三平台安装包与统一校验文件" }

@@ -20,8 +20,8 @@ func naturalWidths(nodes []*navigation.Node, raw bool) []float32 {
 		w := max(float32(190), min(320, measure(n.Label(raw), 14)+60))
 		for _, v := range n.Children {
 			w = max(w, min(320, measure(v.Label(raw), 13)+94))
-			if !raw && v.Method != "" {
-				w = max(w, min(302, measure(v.Method, 12)*.53+92))
+			if !raw && v.Description != "" {
+				w = max(w, min(302, measure(v.Description, 12)*.53+92))
 			}
 		}
 		widths[i] = w
@@ -98,9 +98,9 @@ func expansion(root *navigation.Node, b *workspace.Branch, width, budget float32
 			}
 			cost += 8 + wrapped(title, 13, textWidth)
 			if !b.Raw && !n.Column {
-				cost += wrapped(n.Method, 12, textWidth)
+				cost += wrapped(n.Description, 12, textWidth)
 				if n.Prior != n.Info {
-					cost += wrapped("原 · "+n.Prior.Name+" "+n.Prior.Method, 12, textWidth)
+					cost += wrapped("原 · "+n.Prior.Name+" "+n.Prior.Description, 12, textWidth)
 				}
 			}
 			if n.Change.Kind == "R" {

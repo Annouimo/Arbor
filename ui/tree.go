@@ -146,7 +146,7 @@ func counts(n *navigation.Node, c palette) {
 }
 
 // 关注列共用轻量阅读空间；无 columns 时同样保持紧凑的工程全貌，
-// name 与 method 就近排版，原始路径按需查看，不将三者横向分散到整个窗口。
+// name 与 description 就近排版，原始路径按需查看，不将三者横向分散到整个窗口。
 // 保持第二版多列与普通单列布局，改善各关注列标题区的视觉基准及正文起始关系，
 // 不为机械对齐制造大段空白。区分列标题、目录/文件语义名称及说明的字重层次，
 // 避免所有语义名称过粗。保留当前颜色、图标和紧凑排列。
@@ -165,7 +165,7 @@ func (a *App) overview(c palette) {
 	header := float32(38)
 	if len(nodes) > 1 {
 		for _, n := range nodes {
-			if n.Method != "" || n.Prior != n.Info {
+			if n.Description != "" || n.Prior != n.Info {
 				header = 62
 				break
 			}
@@ -222,7 +222,7 @@ func (a *App) column(c palette, n *navigation.Node, i int, header float32, width
 				size := a.ctx.Size().Get()
 				available := measured.Get()
 				if available <= 0 {
-					available = size.Height - 138 - wrapped(n.Method, 12, width()-26)
+					available = size.Height - 138 - wrapped(n.Description, 12, width()-26)
 				}
 				return expansion(n, b, width(), available)
 			}, maps.Equal[map[*navigation.Node]bool, map[*navigation.Node]bool])
@@ -239,7 +239,7 @@ func (a *App) column(c palette, n *navigation.Node, i int, header float32, width
 }
 func details(n *navigation.Node, c palette) {
 	if n.Info != n.Prior {
-		v := n.Prior.Name + "  " + n.Prior.Method
+		v := n.Prior.Name + "  " + n.Prior.Description
 		if strings.TrimSpace(v) == "" {
 			v = "新增语义"
 		} else {
@@ -247,8 +247,8 @@ func details(n *navigation.Node, c palette) {
 		}
 		label(v, 12, c.amber)
 	}
-	if n.Method != "" {
-		label(n.Method, 12, c.muted)
+	if n.Description != "" {
+		label(n.Description, 12, c.muted)
 	}
 }
 
