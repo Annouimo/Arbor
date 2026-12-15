@@ -1,11 +1,14 @@
 name: Arbor packages
 on:
   push:
-    branches: [dev]
+    branches: [dev, main]
     paths: [.github/workflows/release.yml, mygo.json]
   workflow_dispatch:
 permissions:
   contents: read
+concurrency:
+  group: arbor-packages-${{ github.ref }}
+  cancel-in-progress: false
 
 jobs:
   build:
@@ -112,7 +115,7 @@ jobs:
           path: packages/
 
   windows:
-    if: github.ref == 'refs/heads/dev'
+    if: github.ref == 'refs/heads/dev' || github.ref == 'refs/heads/main'
     runs-on: windows-2025
     timeout-minutes: 30
     steps:
@@ -166,3 +169,60 @@ jobs:
           name: windows
           path: '*.zip'
           if-no-files-found: error
+
+  release:
+    if: github.ref == 'refs/heads/main'
+    needs: candidate
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/download-artifact@v4
+        with:
+          name: Arbor-${{ github.sha }}
+          path: packages
+      - name: Publish verified packages
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          version=$(jq -er .version mygo.json)
+          [[ "$version" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]]
+          tag="v$version"
+          # Do not replace an existing release or silently reuse a stale draft.
+          existing=$(gh api --paginate "repos/$GITHUB_REPOSITORY/releases?per_page=100" |
+            jq -s --arg tag "$tag" '[.[][] | select(.tag_name == $tag)]')
+          if [[ $(jq 'length' <<< "$existing") != 0 ]]; then
+            if [[ $(jq -r '.[0].draft' <<< "$existing") == false ]]; then
+              echo "$tag is already published; nothing to do."
+              exit 0
+            fi
+            echo "::error::Existing draft for $tag; inspect it before retrying."
+            exit 1
+          fi
+          head=$(gh api "repos/$GITHUB_REPOSITORY/git/ref/heads/main" --jq .object.sha)
+          test "$head" = "$GITHUB_SHA" || { echo "::error::main advanced; run the workflow on its current head."; exit 1; }
+          refs=$(gh api "repos/$GITHUB_REPOSITORY/git/matching-refs/tags/$tag")
+          test "$(jq --arg ref "refs/tags/$tag" '[.[] | select(.ref == $ref)] | length' <<< "$refs")" = 0 ||
+            { echo "::error::Tag $tag already exists without a release."; exit 1; }
+          cd packages
+          assets=("arbor-$version-arm64.dmg" "arbor_$version"_amd64.deb "arbor-$version-linux-amd64.tar.gz" "Arbor-$version-windows-amd64.zip" SHA256SUMS)
+          for asset in "${assets[@]}"; do test -s "$asset"; done
+          test "$(find . -maxdepth 1 -type f | wc -l)" = 5
+          sha256sum -c SHA256SUMS
+          # Keep incomplete uploads private. Publish only after verifying all assets.
+          gh release create "$tag" "${assets[@]}" --repo "$GITHUB_REPOSITORY" \
+            --target "$GITHUB_SHA" --title "Arbor $version" --draft --generate-notes \
+            --notes "Requires system Git 2.33+. macOS Apple Silicon (13+) uses ad hoc signing and is not notarized. Linux amd64 requires GTK 4.14+ and CJK fonts. Windows x64 ZIP is experimental and unsigned. Verify SHA256SUMS before installation. See README for installation instructions."
+          gh release view "$tag" --repo "$GITHUB_REPOSITORY" --json isDraft,assets,targetCommitish > "$RUNNER_TEMP/release.json"
+          jq -e --arg sha "$GITHUB_SHA" '.isDraft and .targetCommitish == $sha and (.assets | length == 5)' "$RUNNER_TEMP/release.json"
+          for asset in "${assets[@]}"; do
+            size=$(stat -c %s "$asset")
+            jq -e --arg name "$asset" --argjson size "$size" 'any(.assets[]; .name == $name and .size == $size)' "$RUNNER_TEMP/release.json"
+          done
+          gh release edit "$tag" --repo "$GITHUB_REPOSITORY" --draft=false
+          gh release view "$tag" --repo "$GITHUB_REPOSITORY" --json isDraft,url
