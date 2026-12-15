@@ -7,7 +7,7 @@
 需要系统 Git 2.33+。从 Release 下载对应安装包与 SHA256SUMS，在下载目录用 macOS 的 `shasum -a 256 文件名` 或 Linux 的 `sha256sum 文件名` 核对摘要。
 
 - Apple Silicon · macOS 13+：打开 DMG，将 Arbor 拖入“应用程序”。仅有 ad hoc 签名，未经 Apple 公证，Gatekeeper 可能拦截。确认来源和摘要后，如首次启动被拦截，可在“系统设置 → 隐私与安全性”中仅对 Arbor 选择“仍要打开”。若提示损坏或校验不符，请停止安装并重新下载，不要关闭系统保护。
-- Linux amd64 · GTK 4.14+ 和中文字体：Debian 系可用 `sudo apt install ./arbor_0.3.1_amd64.deb`，或解压 TAR.GZ 后运行目录中的 `./arbor`。
+- Linux amd64 · GTK 4.14+ 和中文字体：Debian 系可用 `sudo apt install ./arbor_*_amd64.deb`，或解压 TAR.GZ 后运行目录中的 `./arbor`。
 
 - Windows x64（实验性）请用 PowerShell 的 `Get-FileHash 文件名 -Algorithm SHA256` 对照 SHA256SUMS。ZIP 未签名，确认来源后完整解压，运行 Arbor.exe。需要 Git for Windows 2.33+。
 
