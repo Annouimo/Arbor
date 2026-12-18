@@ -23,6 +23,7 @@ type App struct {
 	branches                      []*workspace.Branch
 	branch                        *workspace.Branch
 	tree                          *navigation.Snapshot
+	headFiles                     map[string]repository.Entry
 	doc                           *reading.Document
 	source                        *reading.Source
 	paper, horizontal             *ui.ScrollState
@@ -191,6 +192,7 @@ func (a *App) remove() {
 		a.branch = nil
 		a.history = nil
 		a.tree = nil
+		a.headFiles = nil
 		a.branches = nil
 		a.doc = nil
 		s.Selected = ""
@@ -361,10 +363,23 @@ func (a *App) prepare(r repository.Repo, b *workspace.Branch, warning string, lo
 	if loading {
 		label = "准备快照"
 	}
+	// Keep the last synchronized branch head alongside the reading snapshot.
+	// Historical menus can then check whether a moving link is still meaningful
+	// without running Git on the UI thread or fetching the remote.
+	var headFiles map[string]repository.Entry
+	if a.branch != nil && a.repo.Dir == r.Dir && a.branch.Tip == b.Tip {
+		headFiles = a.headFiles
+	}
 	a.work(label, func(ctx context.Context) func() {
 		t, err := navigation.Load(ctx, r, b.ID, b.Before())
 		var d *reading.Document
 		if err == nil {
+			if t.ID == b.Tip {
+				headFiles = t.Files
+			} else if headFiles == nil && b.Tip != "" {
+				// If unavailable, preserve reading and omit moving links.
+				headFiles, _ = r.Tree(ctx, b.Tip)
+			}
 			if t.Warning != "" {
 				warning = t.Warning
 			}
@@ -434,6 +449,7 @@ func (a *App) prepare(r repository.Repo, b *workspace.Branch, warning string, lo
 			commit()
 			a.detach()
 			a.branch, a.tree, a.doc = b, t, d
+			a.headFiles = headFiles
 			a.project.Current = b.Name
 			a.anchor = ""
 			a.previous = b.Previous

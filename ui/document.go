@@ -3,32 +3,91 @@ package ui
 import (
 	"context"
 	"github.com/Annouimo/Arbor/reading"
+	"github.com/Annouimo/Arbor/repository"
 	s "github.com/egoist/mygo/style"
 	"github.com/egoist/mygo/ui"
-	"net/url"
+	"path"
 	"strings"
 	"time"
 )
 
-func (a *App) pathMenu(m *ui.Menu, p string, old bool) {
+// A branch link is a moving path, not an identity for a historical object.
+// Check existence and object kind at the last synchronized head; never
+// manufacture a branch link for a deleted path or a file/directory swap.
+func hasLinkPath(files map[string]repository.Entry, p string, dir bool) bool {
+	if !dir {
+		return files[p].ID != ""
+	}
+	if p == "." {
+		return files != nil
+	}
+	for name := range files {
+		if strings.HasPrefix(name, p+"/") {
+			return true
+		}
+	}
+	return false
+}
+
+func markdownLink(name, p, link string, dir bool) string {
+	if name == "" {
+		name = path.Base(p)
+		if !dir && (strings.EqualFold(path.Ext(p), ".md") || strings.EqualFold(path.Ext(p), ".markdown")) {
+			name = strings.TrimSuffix(name, path.Ext(p))
+		}
+	}
+	name = strings.Join(strings.Fields(name), " ")
+	if name == "" {
+		name = path.Base(p)
+	}
+	name = strings.NewReplacer("\\", "\\\\", "[", "\\[", "]", "\\]", "*", "\\*", "_", "\\_", "`", "\\`", "<", "\\<", ">", "\\>").Replace(name)
+	return "[" + name + "](" + link + ")"
+}
+
+func (a *App) pathMenu(m *ui.Menu, p, name string, old, dir bool) {
 	id := a.tree.ID
 	if old {
 		id = a.tree.Before
 	}
-	m.Item("复制路径").OnClick(func() { a.copy(p) })
-	m.Item("复制提交 SHA").OnClick(func() { a.copy(id) })
-	base := strings.TrimSuffix(a.project.URL, ".git")
-	base = strings.Replace(base, "git@github.com:", "https://github.com/", 1)
-	base = strings.Replace(base, "ssh://git@github.com/", "https://github.com/", 1)
-	if strings.HasPrefix(base, "https://github.com/") {
-		kind := "/blob/"
-		if (!old && a.tree.Files[p].ID == "") || (old && a.tree.Old[p].ID == "") {
-			kind = "/tree/"
-		}
-		u := base + kind + id + "/" + (&url.URL{Path: p}).EscapedPath()
-		m.Item("复制固定链接").OnClick(func() { a.copy(u) })
-		m.Item("在 GitHub 打开").OnClick(func() { a.ctx.OpenURL(u) })
+	fixed := repository.GitHubURL(a.project.URL, id, p, dir)
+	head := a.history.Heads[a.branch.Name]
+	latest := !old && id == head && head != ""
+	branch := ""
+	if head != "" && hasLinkPath(a.headFiles, p, dir) {
+		branch = repository.GitHubURL(a.project.URL, a.branch.Name, p, dir)
 	}
+	if fixed != "" {
+		openLabel, openURL := "在 GitHub 打开此版本", fixed
+		versionLabel := "复制此版本链接"
+		if latest {
+			openLabel = "在 GitHub 打开"
+			versionLabel = "复制固定版本链接"
+			if branch != "" {
+				openURL = branch
+			}
+		} else if old {
+			openLabel = "在 GitHub 打开原文件"
+			versionLabel = "复制原版本链接"
+		}
+		m.Item(openLabel).OnClick(func() { a.ctx.OpenURL(openURL) })
+		addPair := func(label, link string) {
+			if link == "" {
+				return
+			}
+			m.Separator()
+			m.Item(label).OnClick(func() { a.copy(link) })
+			m.Item(label + "（Markdown）").OnClick(func() { a.copy(markdownLink(name, p, link, dir)) })
+		}
+		if latest {
+			addPair("复制分支链接", branch)
+			addPair(versionLabel, fixed)
+		} else {
+			addPair(versionLabel, fixed)
+			addPair("复制分支链接", branch)
+		}
+		m.Separator()
+	}
+	m.Item("复制路径").OnClick(func() { a.copy(p) })
 }
 
 // 保留首版已具备的原生 Markdown、源码及左右 Diff 阅读体验，不重做通用阅读设施。
@@ -38,7 +97,18 @@ func (a *App) document(c palette) {
 	diff := d != nil && d.Diff && b.Mode == "diff"
 	ui.Row().Style(s.Padding(5, 14), s.Align(s.Center), s.Gap(9), s.Height(46)).Children(func() {
 		small("‹  工程结构", a.back, c)
-		label(b.File, 14, c.ink).Style(a.sceneMotion(), s.Grow(1), s.MaxLines(1), s.FontWeight(600)).Tooltip(b.File).ContextMenu(func(m *ui.Menu) { a.pathMenu(m, b.File, a.previous || d != nil && d.Kind == "D") })
+		label(b.File, 14, c.ink).Style(a.sceneMotion(), s.Grow(1), s.MaxLines(1), s.FontWeight(600)).Tooltip(b.File).ContextMenu(func(m *ui.Menu) {
+			old := a.previous || d != nil && d.ID == a.tree.Before
+			name := ""
+			if n := a.tree.Nodes[b.File]; n != nil && !n.Dir {
+				if old {
+					name = n.Prior.Name
+				} else {
+					name = n.Name
+				}
+			}
+			a.pathMenu(m, b.File, name, old, false)
+		})
 		if d == nil {
 			return
 		}

@@ -86,3 +86,24 @@ func TestRemoteLifecycle(t *testing.T) {
 		t.Fatal(err)
 	}
 }
+
+func TestGitHubURL(t *testing.T) {
+	for _, v := range []struct {
+		remote, ref, path string
+		dir               bool
+		want              string
+	}{
+		{"https://github.com/Annouimo/Arbor.git", "main", "2026/中文 空格(#).md", false, "https://github.com/Annouimo/Arbor/blob/main/2026/%E4%B8%AD%E6%96%87%20%E7%A9%BA%E6%A0%BC%28%23%29.md"},
+		{"git@github.com:Annouimo/Arbor.git", "dev/topic", "folder", true, "https://github.com/Annouimo/Arbor/tree/dev%2Ftopic/folder"},
+		{"ssh://git@github.com/Annouimo/Arbor.git", "abc123", "x%y?.md", false, "https://github.com/Annouimo/Arbor/blob/abc123/x%25y%3F.md"},
+		{"https://github.com/Annouimo/Arbor", "main", ".", true, "https://github.com/Annouimo/Arbor/tree/main"},
+		{"https://gitlab.com/a/b.git", "main", "f", false, ""},
+		{"https://github.com.evil.test/a/b", "main", "f", false, ""},
+		{"https://github.com/a/b", "", "f", false, ""},
+		{"https://person@github.com/a/b", "main", "f", false, ""},
+	} {
+		if got := GitHubURL(v.remote, v.ref, v.path, v.dir); got != v.want {
+			t.Errorf("%s %s %s: got %q want %q", v.remote, v.ref, v.path, got, v.want)
+		}
+	}
+}

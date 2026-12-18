@@ -53,6 +53,39 @@ func Remote(raw string) (string, error) {
 	return "", fmt.Errorf("请输入 HTTPS、SSH 远程地址或 GitHub 的 owner/repo，不要包含密码")
 }
 
+// GitHubURL builds a browser link for a GitHub remote and a branch or commit.
+// Do not guess the web URL of another Git host or include SSH credentials.
+func GitHubURL(remote, ref, p string, dir bool) string {
+	if strings.HasPrefix(remote, "git@github.com:") {
+		remote = "https://github.com/" + strings.TrimPrefix(remote, "git@github.com:")
+	}
+	u, err := url.Parse(remote)
+	if err != nil || u.Hostname() != "github.com" || u.Port() != "" ||
+		u.RawQuery != "" || u.Fragment != "" || ref == "" {
+		return ""
+	}
+	if !(u.Scheme == "https" && u.User == nil || u.Scheme == "ssh" && u.User != nil && u.User.Username() == "git") {
+		return ""
+	}
+	repo := strings.TrimSuffix(strings.Trim(u.Path, "/"), ".git")
+	parts := strings.Split(repo, "/")
+	if len(parts) != 2 || parts[0] == "" || parts[1] == "" {
+		return ""
+	}
+	kind := "/blob/"
+	if dir {
+		kind = "/tree/"
+	}
+	// Encode both the ref and path; retain directory separators and escape
+	// parentheses too, so the same URL is safe in an inline Markdown link.
+	base := "https://github.com/" + (&url.URL{Path: repo}).EscapedPath()
+	link := base + kind + url.PathEscape(ref)
+	if p != "." {
+		link += "/" + (&url.URL{Path: p}).EscapedPath()
+	}
+	return strings.NewReplacer("(", "%28", ")", "%29").Replace(link)
+}
+
 const refspec = "+refs/heads/*:refs/heads/*"
 
 func Clone(ctx context.Context, root, remote string) (Repo, error) {

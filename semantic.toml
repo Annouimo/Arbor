@@ -12,7 +12,7 @@ name = "仓库读取"
 description = "完整裸克隆 · 全分支显式同步"
 files."repository.go" = { name = "仓库来源与读取边界" }
 files."git.go" = { name = "系统 Git 调用", description = "唯一 Git 实现，薄层调用" }
-files."repository_test.go" = { name = "远程改写、删除与失败恢复测试" }
+files."repository_test.go" = { name = "远程同步与网页链接测试" }
 
 ["navigation"]
 name = "工程导航"
@@ -48,7 +48,8 @@ files."app.go" = { name = "工作区交互", description = "后台读取与现�
 files."layout.go" = { name = "整列空间分配", description = "字形测量、视口高度与用户展开优先" }
 files."tree.go" = { name = "工程全貌", description = "根列与关注列共享树节点" }
 files."graph.go" = { name = "版本拓扑图", description = "按需绘制可见行" }
-files."document.go" = { name = "独立阅读层" }
+files."document.go" = { name = "独立阅读层", description = "文件与目录共用情境式引用菜单" }
+files."document_test.go" = { name = "引用菜单与剪贴板回归" }
 files."window_test.go" = { name = "布局和交互回归" }
 
 ["reading/tex"]

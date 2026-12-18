@@ -287,7 +287,7 @@ func (a *App) children(c palette, parent *navigation.Node, depth int, change *ui
 				a.read(p, "", n.Deleted && a.tree.Nodes[p] != n)
 			}
 		}, c)
-		el.Style(s.Width(s.Fill), s.Padding(4, 6, 4, 5+indent), nodeMotion(a, n), s.Gap(4), s.Align(s.Start)).Tooltip(p).ContextMenu(func(m *ui.Menu) { a.pathMenu(m, p, n.Deleted) })
+		el.Style(s.Width(s.Fill), s.Padding(4, 6, 4, 5+indent), nodeMotion(a, n), s.Gap(4), s.Align(s.Start)).Tooltip(p).ContextMenu(func(m *ui.Menu) { a.pathMenu(m, p, n.Name, n.Deleted, n.Dir) })
 		el.Children(func() {
 			if n.Dir && !link {
 				chevron(false, !open, c.muted)
@@ -341,7 +341,7 @@ func (a *App) children(c palette, parent *navigation.Node, depth int, change *ui
 				} else {
 					a.read(n.Path, "", n.Deleted && a.tree.Nodes[n.Path] != n)
 				}
-			}, c).Style(s.Padding(3), s.Gap(3), s.MaxWidth(s.Fill)).Tooltip(n.Path + " " + n.Change.Kind).ContextMenu(func(m *ui.Menu) { a.pathMenu(m, n.Path, n.Deleted) }).Children(func() {
+			}, c).Style(s.Padding(3), s.Gap(3), s.MaxWidth(s.Fill)).Tooltip(n.Path + " " + n.Change.Kind).ContextMenu(func(m *ui.Menu) { a.pathMenu(m, n.Path, n.Name, n.Deleted, n.Dir) }).Children(func() {
 				icon(n, 12)
 				label(path.Base(n.Path), 11, c.muted).Style(s.Shrink(1))
 				counts(n, c)
